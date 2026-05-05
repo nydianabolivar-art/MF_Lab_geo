@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Geométrico - Astrid Bolivar</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --naranja: #FF6600;
+            --blanco: #FFFFFF;
+            --negro: #1a1a1a;
+            --gris-carbon: #2b2b2b;
+            --gris-claro: #f5f5f5;
+            --gris-medio: #e0e0e0;
+            --azul: #2E75B6;
+            --verde: #28A745;
+            --font-main: 'Montserrat', 'Segoe UI', sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: var(--font-main);
+            background: linear-gradient(135deg, var(--gris-claro) 0%, var(--blanco) 100%);
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            gap: 0;
+        }
+
+        /* PANEL IZQUIERDO */
+        .panel-left {
+            width: 320px;
+            background: linear-gradient(180deg, var(--gris-carbon) 0%, #1f1f1f 100%);
+            overflow-y: auto;
+            padding: 25px 20px;
+            box-shadow: 2px 0 15px rgba(0,0,0,0.15);
+        }
+
+        .header-panel {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--naranja);
+        }
+
+        .logo-simulador {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 12px;
+            background: linear-gradient(135deg, var(--naranja), #ff8533);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: var(--blanco);
+            box-shadow: 0 6px 20px rgba(255,102,0,0.4);
+        }
+
+        .header-text {
+            color: var(--blanco);
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        .header-author {
+            color: rgba(255,255,255,0.6);
+            font-size: 10px;
+            font-style: italic;
+            margin-top: 8px;
+        }
+
+        .mode-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            padding-bottom: 12px;
+        }
+
+        .mode-tab {
+            flex: 1;
+            padding: 10px;
+            background: rgba(255,255,255,0.08);
+            border: none;
+            color: rgba(255,255,255,0.6);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+
+        .mode-tab:hover { background: rgba(255,102,0,0.15); color: var(--blanco); }
+        .mode-tab.active { background: var(--naranja); color: var(--blanco); }
+
+        .section-panel {
+            margin-bottom: 22px;
+        }
+
+        .section-title {
+            color: var(--naranja);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+        }
+
+        .selector-figuras {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .figura-btn {
+            padding: 12px;
+            background: rgba(255,255,255,0.08);
+            border: 2px solid transparent;
+            color: rgba(255,255,255,0.7);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-family: var(--font-main);
+        }
+
+        .figura-btn:hover { background: rgba(255,102,0,0.15); color: var(--blanco); }
+        .figura-btn.active { background: var(--naranja); color: var(--blanco); }
+
+        .param-group {
+            margin-bottom: 16px;
+            background: rgba(255,255,255,0.05);
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .param-label {
+            display: flex;
+            justify-content: space-between;
+            color: rgba(255,255,255,0.8);
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .param-value {
+            color: var(--naranja);
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(to right, var(--azul), var(--naranja));
+            border: none;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--naranja);
+            cursor: pointer;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(255,102,0,0.4);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: var(--naranja);
+            cursor: pointer;
+            border-radius: 50%;
+            border: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 12px;
+            background: var(--naranja);
+            color: var(--blanco);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-action:hover { background: #ff5500; transform: translateY(-2px); }
+
+        .btn-secondary {
+            background: var(--azul);
+        }
+
+        .btn-secondary:hover {
+            background: #1e5a96;
+        }
+
+        .hidden { display: none !important; }
+
+        /* FÓRMULAS */
+        .formula-item {
+            background: rgba(255,255,255,0.08);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--naranja);
+        }
+
+        .formula-name {
+            color: var(--naranja);
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .formula-text {
+            color: rgba(255,255,255,0.8);
+            font-size: 11px;
+            font-family: 'Courier New', monospace;
+            line-height: 1.5;
+        }
+
+        /* PANEL CENTRAL */
+        .panel-center {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--blanco);
+            border-right: 2px solid var(--gris-medio);
+        }
+
+        .header-center {
+            background: linear-gradient(90deg, var(--blanco) 0%, var(--gris-claro) 100%);
+            padding: 20px 30px;
+            border-bottom: 3px solid var(--naranja);
+        }
+
+        .header-title {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--negro);
+        }
+
+        .header-title .highlight {
+            color: var(--naranja);
+        }
+
+        .viewport-3d {
+            flex: 1;
+            position: relative;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+        }
+
+        #canvas3d {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* PANEL DERECHO */
+        .panel-right {
+            width: 360px;
+            background: var(--gris-claro);
+            overflow-y: auto;
+            padding: 25px;
+            box-shadow: -2px 0 15px rgba(0,0,0,0.08);
+        }
+
+        .results-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--negro);
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background: var(--blanco);
+            padding: 18px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 5px solid var(--naranja);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .metric-name {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--naranja);
+            font-family: 'Courier New', monospace;
+            margin-bottom: 4px;
+        }
+
+        .metric-unit {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .equations-section {
+            background: var(--blanco);
+            padding: 18px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 2px solid var(--azul);
+        }
+
+        .eq-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--azul);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .equation-box {
+            background: #f0f4f8;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--azul);
+        }
+
+        .equation-label {
+            font-size: 11px;
+            color: var(--azul);
+            font-weight: 700;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .equation-formula {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: var(--negro);
+            margin-bottom: 6px;
+            line-height: 1.6;
+        }
+
+        .equation-result {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: var(--naranja);
+            font-weight: 700;
+        }
+
+        .export-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .export-btn {
+            padding: 12px;
+            background: var(--azul);
+            color: var(--blanco);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .export-btn:hover { background: #1e5a96; }
+
+        .panel-left::-webkit-scrollbar,
+        .panel-right::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .panel-left::-webkit-scrollbar-thumb,
+        .panel-right::-webkit-scrollbar-thumb {
+            background: var(--naranja);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- PANEL IZQUIERDO -->
+        <div class="panel-left">
+            <div class="header-panel">
+                <div class="logo-simulador">🧬</div>
+                <div class="header-text">SIMULADOR<br>GEOMÉTRICO</div>
+                <div class="header-author">Creada por<br>Astrid Bolivar</div>
+            </div>
+
+            <div class="mode-tabs">
+                <button class="mode-tab active" onclick="setMode('predefinido')">Figuras</button>
+                <button class="mode-tab" onclick="setMode('formulas')">📐 Fórmulas</button>
+            </div>
+
+            <!-- MODO PREDEFINIDO -->
+            <div id="modo-predefinido">
+                <div class="section-panel">
+                    <div class="section-title">Figura Geométrica</div>
+                    <div class="selector-figuras">
+                        <button class="figura-btn active" onclick="selectFigura('caja')">📦 Caja</button>
+                        <button class="figura-btn" onclick="selectFigura('cilindro')">🔴 Cilindro</button>
+                        <button class="figura-btn" onclick="selectFigura('esfera')">⚪ Esfera</button>
+                        <button class="figura-btn" onclick="selectFigura('cono')">🔺 Cono</button>
+                        <button class="figura-btn" onclick="selectFigura('piramide')">🔲 Pirámide</button>
+                    </div>
+                </div>
+
+                <div class="section-panel" id="params-section"></div>
+
+                <div class="action-buttons">
+                    <button class="btn-action" onclick="resetear()">⟲ Reiniciar</button>
+                    <button class="btn-action btn-secondary" onclick="exportarPDF()">📄 PDF</button>
+                </div>
+            </div>
+
+            <!-- MODO FÓRMULAS -->
+            <div id="modo-formulas" class="hidden">
+                <div class="section-panel">
+                    <div class="section-title">Fórmulas Geométricas</div>
+                    
+                    <div class="formula-item">
+                        <div class="formula-name">📦 Caja Rectangular</div>
+                        <div class="formula-text">
+                            V = l × w × h<br>
+                            A = 2(lw + lh + wh)
+                        </div>
+                    </div>
+
+                    <div class="formula-item">
+                        <div class="formula-name">🔴 Cilindro</div>
+                        <div class="formula-text">
+                            V = πr²h<br>
+                            A = 2πr(r + h)
+                        </div>
+                    </div>
+
+                    <div class="formula-item">
+                        <div class="formula-name">⚪ Esfera</div>
+                        <div class="formula-text">
+                            V = (4/3)πr³<br>
+                            A = 4πr²
+                        </div>
+                    </div>
+
+                    <div class="formula-item">
+                        <div class="formula-name">🔺 Cono</div>
+                        <div class="formula-text">
+                            V = (1/3)πr²h<br>
+                            A = πr(r + g)<br>
+                            g = √(r² + h²)
+                        </div>
+                    </div>
+
+                    <div class="formula-item">
+                        <div class="formula-name">🔲 Pirámide</div>
+                        <div class="formula-text">
+                            V = (1/3)b²h<br>
+                            A = b² + 2b×a<br>
+                            a = √(r² + h²)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-panel">
+                    <div class="section-title">Variables</div>
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.7); line-height: 1.8;">
+                        <strong style="color: var(--naranja);">l, w, h:</strong> largo, ancho, alto<br>
+                        <strong style="color: var(--naranja);">r:</strong> radio<br>
+                        <strong style="color: var(--naranja);">b:</strong> base<br>
+                        <strong style="color: var(--naranja);">g:</strong> generatriz<br>
+                        <strong style="color: var(--naranja);">a:</strong> apotema<br>
+                        <strong style="color: var(--naranja);">V:</strong> volumen<br>
+                        <strong style="color: var(--naranja);">A:</strong> área superficial
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL CENTRAL -->
+        <div class="panel-center">
+            <div class="header-center">
+                <div class="header-title">SIMULADOR <span class="highlight">3D</span></div>
+                <small style="color: #999;">Visualización interactiva en tiempo real</small>
+            </div>
+            <div class="viewport-3d">
+                <canvas id="canvas3d"></canvas>
+            </div>
+        </div>
+
+        <!-- PANEL DERECHO -->
+        <div class="panel-right">
+            <div class="results-title">📊 MÉTRICAS</div>
+
+            <div id="metrics-container"></div>
+
+            <div class="equations-section">
+                <div class="eq-title">📐 Ecuaciones Aplicadas</div>
+                <div id="equations-display"></div>
+            </div>
+
+            <div class="export-section">
+                <button class="export-btn" onclick="exportarPDF()">📄 PDF</button>
+                <button class="export-btn" onclick="exportarCSV()">📊 CSV</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== VARIABLES GLOBALES =====
+        let scene, camera, renderer, figura3d;
+        let figuraActual = 'caja';
+        let modoActual = 'predefinido';
+
+        let parametros = {
+            ancho: 5,
+            alto: 4,
+            profundidad: 3,
+            radio: 2,
+            altura: 5,
+            costo_material: 10,
+            radio_base: 2.5
+        };
+
+        // ===== INICIALIZACIÓN THREE.JS =====
+        function inicializarThreeJS() {
+            const canvas = document.getElementById('canvas3d');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf5f7fa);
+
+            camera = new THREE.PerspectiveCamera(75, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            camera.position.set(10, 8, 10);
+            camera.lookAt(0, 0, 0);
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            renderer.shadowMap.enabled = true;
+
+            const luz1 = new THREE.DirectionalLight(0xffffff, 0.8);
+            luz1.position.set(10, 10, 10);
+            luz1.castShadow = true;
+            scene.add(luz1);
+
+            const luz2 = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(luz2);
+
+            const gridHelper = new THREE.GridHelper(20, 20, 0xcccccc, 0xeeeeee);
+            scene.add(gridHelper);
+
+            const axesHelper = new THREE.AxesHelper(5);
+            scene.add(axesHelper);
+
+            dibujarFigura();
+            animate();
+        }
+
+        function dibujarFigura() {
+            if (figura3d) scene.remove(figura3d);
+
+            const material = new THREE.MeshPhongMaterial({
+                color: 0xFF6600,
+                shininess: 100,
+                emissive: 0xff8844
+            });
+
+            const geometry = getFiguraGeometry();
+            figura3d = new THREE.Mesh(geometry, material);
+            figura3d.castShadow = true;
+            figura3d.receiveShadow = true;
+            scene.add(figura3d);
+        }
+
+        function getFiguraGeometry() {
+            switch(figuraActual) {
+                case 'caja':
+                    return new THREE.BoxGeometry(parametros.ancho, parametros.alto, parametros.profundidad);
+                case 'cilindro':
+                    return new THREE.CylinderGeometry(parametros.radio, parametros.radio, parametros.altura, 32);
+                case 'esfera':
+                    return new THREE.SphereGeometry(parametros.radio, 32, 32);
+                case 'cono':
+                    return new THREE.ConeGeometry(parametros.radio, parametros.altura, 32);
+                case 'piramide':
+                    return crearPiramide(parametros.radio_base, parametros.altura);
+                default:
+                    return new THREE.BoxGeometry(1, 1, 1);
+            }
+        }
+
+        function crearPiramide(baseSize, height) {
+            const geometry = new THREE.BufferGeometry();
+            const vertices = new Float32Array([
+                -baseSize, 0, -baseSize,
+                baseSize, 0, -baseSize,
+                baseSize, 0, baseSize,
+                -baseSize, 0, baseSize,
+                0, height, 0
+            ]);
+
+            const indices = new Uint32Array([
+                0, 2, 1,
+                0, 3, 2,
+                0, 1, 4,
+                1, 2, 4,
+                2, 3, 4,
+                3, 0, 4
+            ]);
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+            geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+            geometry.computeVertexNormals();
+
+            return geometry;
+        }
+
+        function selectFigura(tipo) {
+            figuraActual = tipo;
+            document.querySelectorAll('.figura-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            actualizarParametros();
+            dibujarFigura();
+            actualizarMetricas();
+        }
+
+        function setMode(mode) {
+            modoActual = mode;
+            document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.getElementById('modo-predefinido').classList.toggle('hidden', mode !== 'predefinido');
+            document.getElementById('modo-formulas').classList.toggle('hidden', mode !== 'formulas');
+        }
+
+        function actualizarParametros() {
+            const paramsSection = document.getElementById('params-section');
+            let html = '';
+
+            if (figuraActual === 'caja') {
+                html = `
+                    <div class="param-group">
+                        <div class="param-label"><span>Ancho (m)</span><span class="param-value">${parametros.ancho.toFixed(1)}</span></div>
+                        <input type="range" min="1" max="15" step="0.5" value="${parametros.ancho}" 
+                            oninput="parametros.ancho = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; dibujarFigura(); actualizarMetricas();">
+                    </div>
+                    <div class="param-group">
+                        <div class="param-label"><span>Alto (m)</span><span class="param-value">${parametros.alto.toFixed(1)}</span></div>
+                        <input type="range" min="1" max="15" step="0.5" value="${parametros.alto}" 
+                            oninput="parametros.alto = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; dibujarFigura(); actualizarMetricas();">
+                    </div>
+                    <div class="param-group">
+                        <div class="param-label"><span>Profundidad (m)</span><span class="param-value">${parametros.profundidad.toFixed(1)}</span></div>
+                        <input type="range" min="1" max="15" step="0.5" value="${parametros.profundidad}" 
+                            oninput="parametros.profundidad = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; dibujarFigura(); actualizarMetricas();">
+                    </div>
+                `;
+            } else if (figuraActual === 'cilindro') {
+                html = `
+                    <div class="param-group">
+                        <div class="param-label"><span>Radio (m)</span><span class="param-value">${parametros.radio.toFixed(1)}</span></div>
+                        <input type="range" min="0.5" max="10" step="0.1" value="${parametros.radio}" 
+                            oninput="parametros.radio = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; dibujarFigura(); actualizarMetricas();">
+                    </div>
+                    <div class="param-group">
+                        <div class="param-label"><span>Altura (m)</span><span class="param-value">${parametros.altura.toFixed(1)}</span></div>
+                        <input type="range" min="0.5" max="15" step="0.1" value="${parametros.altura}" 
+                            oninput="parametros.altura = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; dibujarFigura(); actualizarMetricas();">
+                    </div>
+                `;
+            } else if (figuraActual === 'esfera') {
+                html = `
+                    <div class="param-group">
+                        <div class="param-label"><span>Radio (m)</span><span class="param-value">${parametros.radio.toFixed(1)}</span></div>
+                        <input type="range" min="0.5" max="10" step="0.1" value="${parametros.radio}" 
+                            oninput="parametros.radio = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; dibujarFigura(); actualizarMetricas();">
+                    </div>
+                `;
+            } else if (figuraActual === 'cono') {
+                html = `
+                    <div class="param-group">
+                        <div class="param-label"><span>Radio (m)</span><span class="param-value">${parametros.radio.toFixed(1)}</span></div>
+                        <input type="range" min="0.5" max="10" step="0.1" value="${parametros.radio}" 
+                            oninput="parametros.radio = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; dibujarFigura(); actualizarMetricas();">
+                    </div>
+                    <div class="param-group">
+                        <div class="param-label"><span>Altura (m)</span><span class="param-value">${parametros.altura.toFixed(1)}</span></div>
+                        <input type="range" min="0.5" max="15" step="0.1" value="${parametros.altura}" 
+                            oninput="parametros.altura = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; dibujarFigura(); actualizarMetricas();">
+                    </div>
+                `;
+            } else if (figuraActual === 'piramide') {
+                html = `
+                    <div class="param-group">
+                        <div class="param-label"><span>Base (m)</span><span class="param-value">${parametros.radio_base.toFixed(1)}</span></div>
+                        <input type="range" min="1" max="10" step="0.1" value="${parametros.radio_base}" 
+                            oninput="parametros.radio_base = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; dibujarFigura(); actualizarMetricas();">
+                    </div>
+                    <div class="param-group">
+                        <div class="param-label"><span>Altura (m)</span><span class="param-value">${parametros.altura.toFixed(1)}</span></div>
+                        <input type="range" min="0.5" max="15" step="0.1" value="${parametros.altura}" 
+                            oninput="parametros.altura = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; dibujarFigura(); actualizarMetricas();">
+                    </div>
+                `;
+            }
+
+            html += `
+                <div class="param-group">
+                    <div class="param-label"><span>Costo Material (USD/m²)</span><span class="param-value">${parametros.costo_material.toFixed(1)}</span></div>
+                    <input type="range" min="1" max="50" step="1" value="${parametros.costo_material}" 
+                        oninput="parametros.costo_material = parseFloat(this.value); this.parentElement.querySelector('.param-value').textContent = this.value; actualizarMetricas();">
+                </div>
+            `;
+
+            paramsSection.innerHTML = html;
+        }
+
+        function calcularMetricas() {
+            let volumen = 0, area = 0;
+
+            switch(figuraActual) {
+                case 'caja':
+                    volumen = parametros.ancho * parametros.alto * parametros.profundidad;
+                    area = 2 * (parametros.ancho * parametros.alto + parametros.ancho * parametros.profundidad + parametros.alto * parametros.profundidad);
+                    break;
+                case 'cilindro':
+                    volumen = Math.PI * Math.pow(parametros.radio, 2) * parametros.altura;
+                    area = 2 * Math.PI * parametros.radio * (parametros.radio + parametros.altura);
+                    break;
+                case 'esfera':
+                    volumen = (4/3) * Math.PI * Math.pow(parametros.radio, 3);
+                    area = 4 * Math.PI * Math.pow(parametros.radio, 2);
+                    break;
+                case 'cono':
+                    volumen = (1/3) * Math.PI * Math.pow(parametros.radio, 2) * parametros.altura;
+                    const generat = Math.sqrt(Math.pow(parametros.radio, 2) + Math.pow(parametros.altura, 2));
+                    area = Math.PI * parametros.radio * (parametros.radio + generat);
+                    break;
+                case 'piramide':
+                    const lado_base = parametros.radio_base * 2;
+                    volumen = (1/3) * Math.pow(lado_base, 2) * parametros.altura;
+                    const apotema = Math.sqrt(Math.pow(parametros.radio_base, 2) + Math.pow(parametros.altura, 2));
+                    area = Math.pow(lado_base, 2) + 2 * lado_base * apotema;
+                    break;
+            }
+
+            const costo = area * parametros.costo_material;
+            return { volumen, area, costo };
+        }
+
+        function actualizarMetricas() {
+            const metricas = calcularMetricas();
+            const container = document.getElementById('metrics-container');
+
+            container.innerHTML = `
+                <div class="metric-card">
+                    <div class="metric-name">Volumen</div>
+                    <div class="metric-value">${metricas.volumen.toFixed(2)}</div>
+                    <div class="metric-unit">m³</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-name">Área Superficial</div>
+                    <div class="metric-value">${metricas.area.toFixed(2)}</div>
+                    <div class="metric-unit">m²</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-name">Costo de Material</div>
+                    <div class="metric-value">$${metricas.costo.toFixed(2)}</div>
+                    <div class="metric-unit">USD</div>
+                </div>
+            `;
+
+            mostrarEcuaciones();
+        }
+
+        function mostrarEcuaciones() {
+            const eqDisplay = document.getElementById('equations-display');
+            let ecuaciones = '';
+
+            const m = calcularMetricas();
+
+            switch(figuraActual) {
+                case 'caja':
+                    ecuaciones = `
+                        <div class="equation-box">
+                            <div class="equation-label">Volumen</div>
+                            <div class="equation-formula">V = l × w × h</div>
+                            <div class="equation-formula">V = ${parametros.ancho.toFixed(1)} × ${parametros.alto.toFixed(1)} × ${parametros.profundidad.toFixed(1)}</div>
+                            <div class="equation-result">V = ${m.volumen.toFixed(2)} m³</div>
+                        </div>
+                        <div class="equation-box">
+                            <div class="equation-label">Área Superficial</div>
+                            <div class="equation-formula">A = 2(lw + lh + wh)</div>
+                            <div class="equation-formula">A = 2(${(parametros.ancho * parametros.alto).toFixed(2)} + ${(parametros.ancho * parametros.profundidad).toFixed(2)} + ${(parametros.alto * parametros.profundidad).toFixed(2)})</div>
+                            <div class="equation-result">A = ${m.area.toFixed(2)} m²</div>
+                        </div>
+                    `;
+                    break;
+                case 'cilindro':
+                    ecuaciones = `
+                        <div class="equation-box">
+                            <div class="equation-label">Volumen</div>
+                            <div class="equation-formula">V = πr²h</div>
+                            <div class="equation-formula">V = π × ${parametros.radio.toFixed(1)}² × ${parametros.altura.toFixed(1)}</div>
+                            <div class="equation-result">V = ${m.volumen.toFixed(2)} m³</div>
+                        </div>
+                        <div class="equation-box">
+                            <div class="equation-label">Área Superficial</div>
+                            <div class="equation-formula">A = 2πr(r + h)</div>
+                            <div class="equation-formula">A = 2π × ${parametros.radio.toFixed(1)} × (${parametros.radio.toFixed(1)} + ${parametros.altura.toFixed(1)})</div>
+                            <div class="equation-result">A = ${m.area.toFixed(2)} m²</div>
+                        </div>
+                    `;
+                    break;
+                case 'esfera':
+                    ecuaciones = `
+                        <div class="equation-box">
+                            <div class="equation-label">Volumen</div>
+                            <div class="equation-formula">V = (4/3)πr³</div>
+                            <div class="equation-formula">V = (4/3)π × ${parametros.radio.toFixed(1)}³</div>
+                            <div class="equation-result">V = ${m.volumen.toFixed(2)} m³</div>
+                        </div>
+                        <div class="equation-box">
+                            <div class="equation-label">Área Superficial</div>
+                            <div class="equation-formula">A = 4πr²</div>
+                            <div class="equation-formula">A = 4π × ${parametros.radio.toFixed(1)}²</div>
+                            <div class="equation-result">A = ${m.area.toFixed(2)} m²</div>
+                        </div>
+                    `;
+                    break;
+                case 'cono':
+                    const generat = Math.sqrt(Math.pow(parametros.radio, 2) + Math.pow(parametros.altura, 2));
+                    ecuaciones = `
+                        <div class="equation-box">
+                            <div class="equation-label">Volumen</div>
+                            <div class="equation-formula">V = (1/3)πr²h</div>
+                            <div class="equation-formula">V = (1/3)π × ${parametros.radio.toFixed(1)}² × ${parametros.altura.toFixed(1)}</div>
+                            <div class="equation-result">V = ${m.volumen.toFixed(2)} m³</div>
+                        </div>
+                        <div class="equation-box">
+                            <div class="equation-label">Área Superficial</div>
+                            <div class="equation-formula">A = πr(r + g)  [g = generatriz]</div>
+                            <div class="equation-formula">A = π × ${parametros.radio.toFixed(1)} × (${parametros.radio.toFixed(1)} + ${generat.toFixed(2)})</div>
+                            <div class="equation-result">A = ${m.area.toFixed(2)} m²</div>
+                        </div>
+                    `;
+                    break;
+                case 'piramide':
+                    const lado_base = parametros.radio_base * 2;
+                    const apotema = Math.sqrt(Math.pow(parametros.radio_base, 2) + Math.pow(parametros.altura, 2));
+                    ecuaciones = `
+                        <div class="equation-box">
+                            <div class="equation-label">Volumen</div>
+                            <div class="equation-formula">V = (1/3)b²h</div>
+                            <div class="equation-formula">V = (1/3) × ${lado_base.toFixed(1)}² × ${parametros.altura.toFixed(1)}</div>
+                            <div class="equation-result">V = ${m.volumen.toFixed(2)} m³</div>
+                        </div>
+                        <div class="equation-box">
+                            <div class="equation-label">Área Superficial</div>
+                            <div class="equation-formula">A = b² + 2b×a  [a = apotema]</div>
+                            <div class="equation-formula">A = ${lado_base.toFixed(1)}² + 2 × ${lado_base.toFixed(1)} × ${apotema.toFixed(2)}</div>
+                            <div class="equation-result">A = ${m.area.toFixed(2)} m²</div>
+                        </div>
+                    `;
+                    break;
+            }
+
+            eqDisplay.innerHTML = ecuaciones;
+        }
+
+        function resetear() {
+            parametros = {
+                ancho: 5, alto: 4, profundidad: 3,
+                radio: 2, altura: 5, costo_material: 10,
+                radio_base: 2.5
+            };
+            figuraActual = 'caja';
+            document.querySelector('.figura-btn').click();
+        }
+
+        function exportarPDF() {
+            const metricas = calcularMetricas();
+            const html = `
+                <h2>Reporte de Simulación Geométrica</h2>
+                <p><strong>Creada por:</strong> Astrid Bolivar</p>
+                <p><strong>Figura:</strong> ${figuraActual}</p>
+                <p><strong>Volumen:</strong> ${metricas.volumen.toFixed(2)} m³</p>
+                <p><strong>Área:</strong> ${metricas.area.toFixed(2)} m²</p>
+                <p><strong>Costo:</strong> $${metricas.costo.toFixed(2)}</p>
+            `;
+            const element = document.createElement('div');
+            element.innerHTML = html;
+            html2pdf().set({margin: 10, filename: 'simulacion.pdf'}).save(element);
+        }
+
+        function exportarCSV() {
+            const metricas = calcularMetricas();
+            const csv = `Propiedad,Valor\nVolumen (m³),${metricas.volumen.toFixed(2)}\nÁrea (m²),${metricas.area.toFixed(2)}\nCosto (USD),${metricas.costo.toFixed(2)}`;
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'simulacion.csv';
+            a.click();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (figura3d) {
+                figura3d.rotation.x += 0.003;
+                figura3d.rotation.y += 0.005;
+            }
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('load', () => {
+            inicializarThreeJS();
+            actualizarParametros();
+            actualizarMetricas();
+        });
+
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('canvas3d');
+            camera.aspect = canvas.clientWidth / canvas.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+        });
+    </script>
+</body>
+</html>
